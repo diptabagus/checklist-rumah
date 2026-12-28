@@ -19,7 +19,14 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+   import {
+  getFirestore,
+  doc,
+  setDoc,
+  updateDoc,
+  deleteField,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/.../firebase-firestore.js";
 
     // Ganti dengan config dari Firebase Console -> Project Settings
     const firebaseConfig = {
