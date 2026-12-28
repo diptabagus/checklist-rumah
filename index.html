@@ -81,12 +81,25 @@
         const btn = document.createElement("button");
         btn.textContent = entry ? "Batal" : "Ceklis";
         if (entry) btn.className = "done";
-        btn.onclick = async () => {
-          const next = { ...state };
-          if (next[t.id]) delete next[t.id];
-          else next[t.id] = { by: select.value, at: nowWita() };
-          await setDoc(refDoc, { items: next }, { merge: true });
-        };
+       btn.onclick = async () => {
+  btn.disabled = true;
+  try {
+    if (state[t.id]) {
+      await updateDoc(refDoc, { [`items.${t.id}`]: deleteField() });
+    } else {
+      await setDoc(
+        refDoc,
+        { items: { [t.id]: { by: select.value, at: nowWita() } } },
+        { merge: true }
+      );
+    }
+  } catch (err) {
+    console.error("Gagal update checklist:", err);
+    alert("Gagal menyimpan perubahan: " + err.message);
+  } finally {
+    btn.disabled = false;
+  }
+};
 
         right.append(select, btn);
         card.append(left, right);
