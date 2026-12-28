@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checklist Kebersihan Rumah</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; background: #0f172a; color: #e2e8f0; }
+    .card { background: #1e293b; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .meta { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    select, button { background: #334155; color: #fff; border: 1px solid #475569; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    button.done { background: #15803d; border-color: #22c55e; }
+  </style>
+</head>
+<body>
+  <h2>Checklist Kebersihan Rumah (WITA)</h2>
+  <p class="meta">Anggota terdaftar: Bagus, Andika, Bhaskara, Arik, Nanda</p>
+  <div id="list"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Ganti dengan config dari Firebase Console -> Project Settings
+    const firebaseConfig = {
+  apiKey: "AIzaSyDVj_OqkZYk1rKF7X1l1mQCQF7nF9RICOY",
+  authDomain: "checklist-rumah.firebaseapp.com",
+  projectId: "checklist-rumah",
+  storageBucket: "checklist-rumah.firebasestorage.app",
+  messagingSenderId: "155010083553",
+  appId: "1:155010083553:web:56c0151327aafc0622a5a0",
+  measurementId: "G-699TEQK1VD"
+};
+
+    const TASKS = [
+      { id: "k1", title: "Kamar 1", pics: ["Arik", "Nanda", "Arik & Nanda"] },
+      { id: "k2", title: "Kamar 2", pics: ["Bagus"] },
+      { id: "k3", title: "Kamar 3", pics: ["Bhaskara"] },
+      { id: "k4", title: "Kamar 4", pics: ["Andika"] },
+      { id: "kmb", title: "Kamar Mandi Bawah", pics: ["Arik", "Nanda", "Arik & Nanda"] },
+      { id: "kmm", title: "Kamar Mandi Mama", pics: ["Bhaskara", "Andika", "Bhaskara & Andika"] }
+    ];
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const refDoc = doc(db, "rumah", "checklist_mingguan");
+    const listEl = document.getElementById("list");
+    let state = {};
+
+    const nowWita = () => new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Makassar",
+      weekday: "long", day: "2-digit", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    }).format(new Date()) + " WITA";
+
+    function render() {
+      listEl.innerHTML = "";
+      TASKS.forEach(t => {
+        const entry = state[t.id];
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const left = document.createElement("div");
+        left.innerHTML = `<strong>${t.title}</strong><div class="meta">${
+          entry ? `Selesai oleh <b>${entry.by}</b> • ${entry.at}` : `PIC: ${t.pics.join(" / ")}`
+        }</div>`;
+
+        const right = document.createElement("div");
+        right.style.display = "flex";
+        right.style.gap = "8px";
+
+        const select = document.createElement("select");
+        t.pics.forEach(p => {
+          const opt = document.createElement("option");
+          opt.value = p;
+          opt.textContent = p;
+          if (entry?.by === p) opt.selected = true;
+          select.appendChild(opt);
+        });
+
+        const btn = document.createElement("button");
+        btn.textContent = entry ? "Batal" : "Ceklis";
+        if (entry) btn.className = "done";
+        btn.onclick = async () => {
+          const next = { ...state };
+          if (next[t.id]) delete next[t.id];
+          else next[t.id] = { by: select.value, at: nowWita() };
+          await setDoc(refDoc, { items: next }, { merge: true });
+        };
+
+        right.append(select, btn);
+        card.append(left, right);
+        listEl.appendChild(card);
+      });
+    }
+
+    onSnapshot(refDoc, snap => {
+      state = snap.exists() ? (snap.data().items || {}) : {};
+      render();
+    }, () => render());
+  </script>
+</body>
+</html>
